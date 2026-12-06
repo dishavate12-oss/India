@@ -1,0 +1,38 @@
+
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import accuracy_score
+from sklearn.tree import DecisionTreeClassifier, plot_tree
+
+df = pd.read_csv('/content/decision_tree_fault_data_5000.csv')
+
+feat = ['Voltage_V', 'Current_A', 'Temperature_C']
+names = ['Normal', 'Overheating', 'Low-voltage', 'Overcurrent']
+
+X = df[feat]
+y = df['Fault_Type']
+
+Xtr, Xte, ytr, yte = train_test_split(
+    X, y, test_size=0.3, random_state=3, stratify=y
+)
+
+tree = DecisionTreeClassifier(max_depth=4, random_state=3)
+tree.fit(Xtr, ytr)
+
+print('--- Base Model (Depth=4) ---')
+print('Test accuracy:', round(accuracy_score(yte, tree.predict(Xte)), 3))
+print('Feature importance:', dict(zip(feat, np.round(tree.feature_importances_, 2))))
+
+plt.figure(figsize=(11, 6))
+plot_tree(tree, feature_names=feat, class_names=names, filled=True, fontsize=7)
+plt.title("Decision Tree - Electronic Fault Diagnosis")
+plt.show()
+
+print('\n--- Depth Experiment ---')
+
+for d in [2, 4]:
+    m = DecisionTreeClassifier(max_depth=d, random_state=3)
+    m.fit(Xtr, ytr)
+    print(f'max_depth={d}: test accuracy = {round(accuracy_score(yte, m.predict(Xte)), 3)}')

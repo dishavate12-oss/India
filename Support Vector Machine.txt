@@ -1,0 +1,80 @@
+
+import numpy as np
+import matplotlib.pyplot as plt
+
+from sklearn.datasets import load_digits
+from sklearn.preprocessing import StandardScaler
+from sklearn.svm import SVC
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import accuracy_score, confusion_matrix
+
+# 1. Load Dataset
+digits = load_digits()
+X = digits.data
+y = digits.target
+
+print(f"Dataset loaded: {X.shape[0]} images, {X.shape[1]} features per image.")
+
+# 2. Visualize Sample Images
+fig, ax = plt.subplots(1, 5, figsize=(8, 2))
+
+for i in range(5):
+    ax[i].imshow(digits.images[i], cmap='gray')
+    ax[i].axis('off')
+    ax[i].set_title(f"Label: {y[i]}")
+
+plt.show()
+
+# 3. Train-Test Split and Standardization
+Xtr, Xte, ytr, yte = train_test_split(
+    X, y, test_size=0.3, random_state=5, stratify=y
+)
+
+sc = StandardScaler()
+Xtr_scaled = sc.fit_transform(Xtr)
+Xte_scaled = sc.transform(Xte)
+
+# 4. Train RBF Model
+print("\nTraining SVM with RBF kernel...")
+
+svm = SVC(kernel='rbf')
+svm.fit(Xtr_scaled, ytr)
+
+pred = svm.predict(Xte_scaled)
+
+print("Baseline RBF Accuracy:", round(accuracy_score(yte, pred), 3))
+print("\nConfusion Matrix:")
+print(confusion_matrix(yte, pred))
+print("-" * 50)
+
+# 5. Compare Linear and RBF Kernels
+print("\nComparing Linear and RBF Kernels")
+
+for k in ['linear', 'rbf']:
+    m = SVC(kernel=k)
+    m.fit(Xtr_scaled, ytr)
+    acc = accuracy_score(yte, m.predict(Xte_scaled))
+    print(f"{k:7s} kernel accuracy = {round(acc, 3)}")
+
+print("-" * 50)
+
+# 6. Inspect Misclassifications
+print("\nVisualizing misclassified digits...")
+
+wrong = np.where(pred != yte)[0][:5]
+
+if len(wrong) > 0:
+    fig, ax = plt.subplots(1, len(wrong), figsize=(8, 2))
+
+    if len(wrong) == 1:
+        ax = [ax]
+
+    for j, idx in enumerate(wrong):
+        ax[j].imshow(Xte[idx].reshape(8, 8), cmap='gray')
+        ax[j].set_title(f"Actual:{yte[idx]}\nPred:{pred[idx]}")
+        ax[j].axis('off')
+
+    plt.tight_layout()
+    plt.show()
+else:
+    print("No misclassifications found!")

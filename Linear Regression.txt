@@ -1,0 +1,43 @@
+
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.linear_model import LinearRegression
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import r2_score, mean_squared_error
+
+df = pd.read_csv('/content/sensor_calibration_data_5000.csv')
+
+V = df[['Sensor_Voltage_V']]
+T = df['Actual_Temperature_C']
+
+Vtr, Vte, Ttr, Tte = train_test_split(V, T, test_size=0.3, random_state=42)
+
+model = LinearRegression()
+model.fit(Vtr, Ttr)
+
+pred = model.predict(Vte)
+
+print("Calibration Results")
+print("Slope =", round(model.coef_[0], 2), "°C/V")
+print("Offset =", round(model.intercept_, 2), "°C")
+print("R2 =", round(r2_score(Tte, pred), 3))
+print("RMSE =", round(mean_squared_error(Tte, pred)**0.5, 2), "°C")
+
+print("\nTesting New Voltages")
+for v in [1.5, 2.0, 3.7]:
+    print(v, "V =", round(model.predict(pd.DataFrame({'Sensor_Voltage_V': [v]}))[0], 1), "°C")
+
+plt.figure(figsize=(10, 6))
+plt.scatter(Vtr, Ttr, alpha=0.5, label='Training Data')
+plt.scatter(Vte, Tte, alpha=0.5, label='Test Data')
+
+Vline = np.linspace(V.min().iloc[0], V.max().iloc[0], 100)
+plt.plot(Vline, model.predict(pd.DataFrame({'Sensor_Voltage_V': Vline})), color='red', label='Fitted Line')
+
+plt.xlabel('Sensor Voltage (V)')
+plt.ylabel('Temperature (°C)')
+plt.title('Temperature Sensor Calibration')
+plt.legend()
+plt.grid()
+plt.show()
