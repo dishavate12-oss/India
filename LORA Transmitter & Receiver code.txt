@@ -1,0 +1,48 @@
+TRANSMITTER CODE LORA
+#include <SPI.h>
+#include <LoRa.h>
+
+#define SWITCH_PIN 3
+int oldState = HIGH;
+
+void setup() {
+  pinMode(SWITCH_PIN, INPUT_PULLUP);
+  LoRa.setPins(10, 9, 2);
+  LoRa.begin(433E6);
+  LoRa.setSyncWord(0x12);
+}
+
+void loop() {
+  int state = digitalRead(SWITCH_PIN);
+
+  if (state != oldState) {
+    LoRa.beginPacket();
+    LoRa.print(state == LOW ? "LED_ON" : "LED_OFF");
+    LoRa.endPacket();
+    oldState = state;
+    delay(50);
+  }
+}
+
+RECEIVER CODE LORA
+#include <SPI.h>
+#include <LoRa.h>
+
+#define LED_PIN 4
+
+void setup() {
+  pinMode(LED_PIN, OUTPUT);
+  LoRa.setPins(10, 9, 2);
+  LoRa.begin(433E6);
+  LoRa.setSyncWord(0x12);
+}
+
+void loop() {
+  if (LoRa.parsePacket()) {
+    String msg = "";
+    while (LoRa.available()) msg += (char)LoRa.read();
+
+    if (msg == "LED_ON")  digitalWrite(LED_PIN, HIGH);
+    if (msg == "LED_OFF") digitalWrite(LED_PIN, LOW);
+  }
+}
